@@ -1,0 +1,39 @@
+apiVersion: apps/v1 
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: stf007-cpu
+spec:
+  selector:
+    matchLabels:
+      app: job-dashboard 
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: dashboard
+    spec:
+      containers:
+      - name: job-dashboard
+        image: docker.io/subilabrahamornl/job-dashboard:latest
+        ports:
+          - containerPort: 8080
+        envFrom:
+          - secretRef:
+              name: s3m-token
+      imagePullSecrets:
+        - name: docker-pull-secret
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: job-dashboard
+  namespace: stf007-cpu
+  labels:
+    app: job-dashboard
+spec:
+  selector:
+    app: job-dashboard
+  ports:
+    - port: 8000
+      targetPort: 8000
