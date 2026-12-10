@@ -12,6 +12,7 @@ spec:
       containers:
         - image: "docker.io/subilabrahamornl/sampletorch:latest"
           name: gpu-pod
+          workingDir: /opt
           command: ["python3", "torch_mnist.py", "--accel"]
           resources:
             limits:
