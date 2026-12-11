@@ -72,6 +72,11 @@ tr:nth-child(even){background:#fafafa}
 </style></head><body>
 <h1>Lux Jobs</h1>
 <div id="status">Loading…</div>
+<div id="auth-banner" style="display:none;background:#fdecea;color:#b00020;
+  border:1px solid #b00020;padding:.6rem 1rem;margin-bottom:1rem;font-weight:600">
+  Your S3M token has expired or is invalid. Generate a new token, update S3M_TOKEN,
+  and restart the server.
+</div>
 <table><thead><tr>
 <th>Job ID</th><th>Name</th><th>User</th><th>Account</th><th>Partition</th><th>State</th>
 <th>Nodes</th><th>CPUs</th><th>Submitted</th><th>Started</th><th>Time limit (min)</th>
@@ -87,11 +92,22 @@ const cols = [
 function ts(s){ const n = Number(s); return n ? new Date(n*1000).toLocaleString() : "—"; }
 async function refresh(){
   const st = document.getElementById("status");
+  const banner = document.getElementById("auth-banner");
   try {
     const r = await fetch("/api/jobs", {cache:"no-store"});
+	const text = await r.text();
+	let data = null;
+	try { data = JSON.parse(text); } catch(_) {}
+	const isUnauthorized = r.status === 401 || r.status === 403 || (data && (data.code === 16 || data.message == "unauthorized"));
+	if (isUnauthorized) {
+		banner.style.display = "block";
+		st.className = "err"
+		st.textContent = "Not updating, authentication failed (" + new Date().toLocaleTimeString() + ")";
+		return;
+	}
+	banner.style.display = "none";
     if(!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()).slice(0,200));
-    const data = await r.json();
-    const jobs = data.jobs || [];
+    const jobs = (data && data.jobs) || [];
     const tbody = document.getElementById("rows");
     tbody.replaceChildren();
     for(const j of jobs){
